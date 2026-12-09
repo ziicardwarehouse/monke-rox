@@ -258,6 +258,7 @@ function stats(){
   for(const [uid,s] of Object.entries(S))for(const t of (Array.isArray(s.list)?s.list:[]))fol[t]=(fol[t]|0)+1;
   for(const [uid,k] of Object.entries(K)){const to=uid===me?{...k.to,...kLocal}:k.to||{};for(const [t,n] of Object.entries(to))kud[t]=(kud[t]|0)+Math.min(1000,Number(n)||0)}
   if(!K[me])for(const [t,n] of Object.entries(kLocal))kud[t]=(kud[t]|0)+n;
+  for(const [u,b] of Object.entries(B)){fol[u]=(fol[u]|0)+Math.max(0,Number(b.bonusSubs)||0);kud[u]=(kud[u]|0)+Math.max(0,Number(b.bonusKudos)||0)}
   return{fol,kud};
 }
 const kGiven=uid=>Math.min(1000,(kLocal[uid]|0));
@@ -597,7 +598,7 @@ async function flushKudos(){
 }
 
 /* ================= DEV ================= */
-const dv={amt:'500',qty:'1',cos:'party',v:'',banAmt:'1',banUnit:'h',reason:''};
+const dv={boost:'10',amt:'500',qty:'1',cos:'party',v:'',banAmt:'1',banUnit:'h',reason:''};
 function vDev(){
   if(!isDev)return '<p class="empty">Developer only.</p>';
   const list=Object.values(P).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
@@ -614,6 +615,13 @@ function vDev(){
   <label class="lb" for="devV">Rarity variant</label><select id="devV"><option value="">Normal</option>${TIERS.filter(x=>x.i>=2).map(x=>`<option value="${x.k}" ${dv.v===x.k?'selected':''}>${x.n} variant</option>`).join('')}</select>
   <div class="row nw" style="margin-top:8px"><input type="text" inputmode="numeric" id="devQty" value="${esc(dv.qty)}" aria-label="How many" style="max-width:90px"><button class="btn" id="devGive" style="flex:1">Give for free</button></div>
   <button class="ghost" id="devAll" style="width:100%;margin-top:8px">Give one of every cosmetic</button></div>
+  ${(()=>{const st=stats(),bs=Math.max(0,Number(b.bonusSubs)||0),bk=Math.max(0,Number(b.bonusKudos)||0);return `<div class="card devbox"><h3>Subscribers &amp; kudos</h3>
+  <p style="margin:0 0 8px;font-size:14px;color:var(--mute)">${esc(t?.name||'')} has <b style="color:var(--ink)">${st.fol[devTo]|0} subs</b> (${bs} added by you) and <b style="color:var(--ink)">${st.kud[devTo]|0} kudos</b> (${bk} added by you).</p>
+  <label class="lb" for="boostAmt" style="margin-top:0">Amount</label><input type="text" inputmode="numeric" id="boostAmt" value="${esc(dv.boost)}">
+  <div class="row" style="margin-top:8px">${[10,100,1000].map(n=>`<button class="ghost" data-bq="${n}">${n}</button>`).join('')}</div>
+  <div class="acts"><button class="btn" data-dboost="bonusSubs" data-dsign="1">Add subs</button><button class="ghost" data-dboost="bonusSubs" data-dsign="-1">Remove subs</button></div>
+  <div class="acts"><button class="btn" data-dboost="bonusKudos" data-dsign="1">Add kudos</button><button class="ghost" data-dboost="bonusKudos" data-dsign="-1">Remove kudos</button></div>
+  <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Remove only takes away subs and kudos you added, never ones from real players.</p></div>`})()}
   <div class="card devbox"><h3>Badges</h3><div class="tgl">${BADGES.map(x=>`<button data-dbadge="${x.k}" class="${b[x.k]?'on':''}"><span class="bdg" style="margin:0"><i class="${x.c}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i></span> ${x.full}: ${b[x.k]?'on':'off'}</button>`).join('')}</div></div>
   <div class="card devbox"><h3>Ban from the game</h3>
   ${ban?`<p style="margin:0 0 8px">Banned ${ban.until===-1?'forever':'for '+fmtLeft(ban.until-Date.now())+' more'}${ban.reason?'. Reason: '+esc(ban.reason):''}</p><button class="btn" id="devUnban" style="width:100%">Unban ${esc(t?.name)}</button>`:
@@ -628,6 +636,7 @@ function vDev(){
 }
 async function devRox(n){const t=P[devTo];if(!t||!n)return;try{await db.doc('players/'+devTo).update({rox:Math.max(0,(t.rox|0)+n)});toast((n>0?'Gave ':'Took ')+Math.abs(n)+' rox '+(n>0?'to ':'from ')+t.name)}catch(e){toast('Could not change rox.')}}
 async function devItems(list){if(!P[devTo]||busy)return;busy=true;try{for(const it of list)await db.doc('items/'+rid()).set({owner:devTo,cid:it.cid,...(validV(it.v)?{v:it.v}:{}),at:Date.now(),gift:true});toast('Gave '+list.length+' item'+(list.length>1?'s':'')+' to '+P[devTo].name)}catch(e){toast('Could not give that.')}busy=false}
+async function devBoost(field,n){if(!P[devTo]||!n)return;const cur={...(B[devTo]||{})};const before=Math.max(0,Number(cur[field])||0);cur[field]=Math.max(0,before+n);if(cur[field]===before)return toast('Nothing to remove');try{await db.doc('badges/'+devTo).set(cur);toast((n>0?'Added ':'Removed ')+Math.abs(cur[field]-before)+(field==='bonusSubs'?' subs':' kudos')+(n>0?' to ':' from ')+P[devTo].name)}catch(e){toast('Could not save that.')}}
 async function devBadge(k){const cur={...(B[devTo]||{})};cur[k]=!cur[k];try{await db.doc('badges/'+devTo).set(cur)}catch(e){toast('Could not change badges.')}}
 async function devBan(){
   if(devTo===me)return;const amt=parseFloat($('banAmt').value),u=$('banUnit').value,why=$('banWhy').value.trim().slice(0,120);
@@ -701,6 +710,8 @@ view.addEventListener('click',e=>{
   if(b.id==='devGive'){const q=Math.max(1,Math.min(50,parseInt($('devQty').value,10)||1));return devItems(Array(q).fill({cid:$('devCos').value,v:$('devV').value}))}
   if(b.id==='devAll')return devItems(COS.map(c=>({cid:c.id})));
   if(d.dbadge)return devBadge(d.dbadge);
+  if(d.bq){dv.boost=d.bq;const i=$('boostAmt');if(i)i.value=d.bq;return}
+  if(d.dboost){const n=parseInt(($('boostAmt')||{}).value,10);if(!(n>0))return toast('Type an amount');return devBoost(d.dboost,n*Number(d.dsign))}
   if(b.id==='devBan')return devBan();
   if(b.id==='devUnban')return devUnban(devTo);
   if(d.unban)return devUnban(d.unban);
@@ -711,7 +722,7 @@ view.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='devSel'){devTo=v;render()}
   if(id==='devCos')dv.cos=v;if(id==='devV')dv.v=v;if(id==='banUnit')dv.banUnit=v;});
 view.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;
-  if(id==='devAmt')dv.amt=v;if(id==='devQty')dv.qty=v;if(id==='banAmt')dv.banAmt=v;if(id==='banWhy')dv.reason=v;if(id==='wAmt')wheel.amt=v;if(id==='shopQ'){shopQ=v;render()}});
+  if(id==='devAmt')dv.amt=v;if(id==='boostAmt')dv.boost=v;if(id==='devQty')dv.qty=v;if(id==='banAmt')dv.banAmt=v;if(id==='banWhy')dv.reason=v;if(id==='wAmt')wheel.amt=v;if(id==='shopQ'){shopQ=v;render()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;scrollTo(0,0);render()}});
 $('hAv').onclick=()=>{if(!myP())return;tab='locker';scrollTo(0,0);render()};
 $('hDev').onclick=()=>{tab='dev';scrollTo(0,0);render()};
