@@ -243,11 +243,13 @@ const locked=()=>new Set(Object.values(AU).filter(a=>a.status==='live').map(a=>a
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},2400)}
 const COLL=[10,50,100,250,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000];
 const COLLT=['bronze','bronze','silver','silver','gold','gold','platinum','platinum','platinum','diamond','diamond','diamond','diamond','prismatic','prismatic'];
-let IC={};
+let IC={},SOLD={};const SELL_GOAL=15;
+const TAG='<path d="M2 9 L9 2 H17 V10 L10 17Z" fill="currentColor"/><circle cx="13.5" cy="5.5" r="1.6" fill="#3fae5a"/>';
 function collector(uid){const n=IC[uid]|0;let i=-1;for(let j=0;j<COLL.length;j++)if(n>=COLL[j])i=j;return{n,i,label:i<0?'NEW':String(COLL[i]),tier:i<0?null:COLLT[i],next:COLL[i+1]||null}}
 const BOX='<path d="M2 6 L10 2 L18 6 V15 L10 19 L2 15Z M2 6 L10 10 L18 6 M10 10 V19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>';
 function badges(uid){const b=B[uid]||{};const on=BADGES.filter(x=>b[x.k]===true);
   let h=on.map(x=>`<i class="${x.c}" title="${x.full}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i>`).join('');
+  if((SOLD[uid]|0)>=SELL_GOAL)h+=`<i class="b-sell" title="Seller: sold ${SOLD[uid]} cosmetics"><svg viewBox="0 0 20 20">${TAG}</svg>SELLER</i>`;
   if(P[uid]){const c=collector(uid);h+=`<i class="${c.tier?'t-'+c.tier:'b-new'}" title="Collector: ${c.n} cosmetics"><svg viewBox="0 0 20 20">${BOX}</svg>${c.label}</i>`}
   return h?`<span class="bdg">${h}</span>`:''}
 const isStaffMe=()=>!!(me&&B[me]?.staff===true);
@@ -426,7 +428,9 @@ function vAuctions(){
   const free=owned(me).filter(i=>!lk.has(i.id));
   const selIt=I[au.item]&&I[au.item].owner===me&&!lk.has(au.item)?{id:au.item,...I[au.item]}:null;
   const tier=selIt?itTier(selIt):null;
+  const mySold=SOLD[me]|0;
   return `<div class="card"><h3>Sell a cosmetic</h3>
+   <p style="margin:0 0 10px;font-size:14px;color:${mySold>=SELL_GOAL?'#8ff0a4':'var(--mute)'}">${mySold>=SELL_GOAL?'You have the SELLER badge! '+mySold+' cosmetics sold.':'Sell '+SELL_GOAL+' cosmetics to earn the SELLER badge: '+mySold+' / '+SELL_GOAL+' sold.'}</p>
    ${free.length?`<p style="color:var(--mute);font-size:14px;margin:0 0 8px">Pick an item. The lowest starting price depends on its rarity.</p><div class="grid sm">${free.map(i=>`<button class="item ${au.item===i.id?'sel':''}" data-aui="${i.id}">${one(i)}<b>${esc(itName(i))}</b>${tchip(itTier(i))}</button>`).join('')}</div>
    ${selIt?`<div class="row" style="margin-top:12px;gap:6px">${TIERS.map(t=>`<span class="t t-${t.k}" style="${t.k===tier?'outline:2px solid #fff':''}">${t.n} ${t.min}+</span>`).join('')}</div>
    <label class="lb" for="auStart">Starting price (at least ${TI[tier].min})</label><input type="text" inputmode="numeric" id="auStart" value="${TI[tier].min}">
@@ -1186,7 +1190,7 @@ FB.onAuthStateChanged(FB.auth,async u=>{
   coll('bans',n=>{BN=n;render()});
   coll('kicks',n=>{KI=n;const k=kickOf(me);if(k&&inHang&&Number(KI[me].at||0)>=hangJoinedAt-1000)leaveHang('You were kicked from the Hangout'+(k.reason?': '+k.reason:''));render()});
   coll('grants',n=>{G=n;loaded.g=true;claimGrants()});
-  coll('auctions',n=>{AU=n;settleAuctions();render()});
+  coll('auctions',n=>{AU=n;const sc={};for(const a of Object.values(n))if(a&&a.status==='sold'&&a.seller)sc[a.seller]=(sc[a.seller]|0)+1;SOLD=sc;settleAuctions();render()});
   coll('spins',n=>{SP=n;
     if(seenSpins===null){seenSpins=new Set(Object.keys(n));loaded.sp=true;return render()}
     const fresh=Object.entries(n).filter(([id,s])=>!seenSpins.has(id)&&isDevBadge(s.by)&&Date.now()-Number(s.at||0)<30000).sort((a,b)=>a[1].at-b[1].at);
