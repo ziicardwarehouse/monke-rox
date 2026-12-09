@@ -34,7 +34,7 @@ service cloud.firestore {
 
     match /players/{p} {
       allow read: if signedIn();
-      allow create: if signedIn() && uid() == p;
+      allow create: if (signedIn() && uid() == p) || (isAdmin() && p.matches('bot_.*'));
       allow update: if isAdmin() || (uid() == p && !banned());
       allow delete: if isAdmin();
     }
@@ -65,7 +65,7 @@ service cloud.firestore {
 
     match /subs/{p}  { allow read: if signedIn(); allow write: if uid() == p; }
     match /kudos/{p} { allow read: if signedIn(); allow write: if uid() == p; }
-    match /presence/{p} { allow read: if signedIn(); allow write: if uid() == p; }
+    match /presence/{p} { allow read: if signedIn(); allow write: if uid() == p || (isAdmin() && p.matches('bot_.*')); }
 
     // Prize wheel: only DEV badge holders can spin and hand out prizes; winners mark them collected.
     match /spins/{id} {
@@ -80,7 +80,9 @@ service cloud.firestore {
 
     match /chat/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && !banned() && request.resource.data.uid == uid()
+      // Players post as themselves; the developer's app also posts for bot accounts.
+      allow create: if signedIn() && !banned()
+        && (request.resource.data.uid == uid() || (isAdmin() && request.resource.data.uid.matches('bot_.*')))
         && request.resource.data.text is string && request.resource.data.text.size() <= 200;
       allow delete: if isAdmin();
     }

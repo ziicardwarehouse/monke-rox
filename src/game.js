@@ -219,6 +219,7 @@ const one=(it,cls='pv')=>{const s=CM[it?.cid]?.s;return monke(ICON_COL,s==='hat'
 const DEV_NAME='Plain';
 const BADGES=[
  {k:'dev',n:'DEV',c:'b-dev',full:'Developer',ic:'<path d="M14 3a4 4 0 0 0-5 5L3 14l3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z" fill="currentColor"/>'},
+ {k:'bot',n:'BOT',c:'b-bot',full:'Bot',ic:'<rect x="3" y="6" width="14" height="11" rx="3" fill="currentColor"/><rect x="9" y="1" width="2" height="5" fill="currentColor"/><circle cx="7.5" cy="11" r="1.6" fill="#5f7fa0"/><circle cx="12.5" cy="11" r="1.6" fill="#5f7fa0"/>'},
  {k:'staff',n:'STAFF',c:'b-staff',full:'Staff',ic:'<path d="M10 1 L18 4 V10 Q18 16 10 19 Q2 16 2 10 V4Z" fill="currentColor"/>'},
  {k:'seller',n:'SELLER',c:'b-sell',full:'Seller',ic:'<path d="M2 9 L9 2 H17 V10 L10 17Z" fill="currentColor"/><circle cx="13.5" cy="5.5" r="1.6" fill="#3fae5a"/>'},
  {k:'og',n:'OG',c:'b-og',full:'OG',ic:'<path d="M3 15h14l-1-9-4 4-2-6-2 6-4-4z" fill="currentColor"/>'},
@@ -304,7 +305,7 @@ let playCat='all';
 let wheel={mode:'all',sel:new Set(),amt:'250'},wheelRot=0,wheelShow=null,seenSpins=null;
 const WCOL=['#ff6a1f','#2f8fd8','#3fae5a','#e8c53a','#8e5bd6','#ee6fa8','#1aa9c9','#d94a3c'];
 function wheelEntrants(){
-  const ok=p=>p&&!banOf(p.uid);
+  const ok=p=>p&&!banOf(p.uid)&&p.bot!==true;
   if(wheel.mode==='hang')return hangers().map(h=>h.uid).filter(u=>ok(P[u]));
   if(wheel.mode==='custom')return [...wheel.sel].filter(u=>ok(P[u]));
   return Object.values(P).filter(ok).map(p=>p.uid);
@@ -490,7 +491,7 @@ async function settleAuctions(){
   }
 }
 function vTrade(){
-  const others=Object.values(P).filter(x=>x.uid!==me&&!banOf(x.uid)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const others=Object.values(P).filter(x=>x.uid!==me&&!banOf(x.uid)&&x.bot!==true).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const inc=T.filter(t=>t.to===me&&t.status==='open');
   const out=T.filter(t=>t.from===me&&t.status==='open');
   const hist=T.filter(t=>(t.to===me||t.from===me)&&t.status!=='open').sort((a,b)=>(b.done||b.at)-(a.done||a.at)).slice(0,6);
@@ -614,7 +615,7 @@ async function flushKudos(){
 }
 
 /* ================= DEV ================= */
-const dv={boost:'10',amt:'500',qty:'1',cos:'party',v:'',banAmt:'1',banUnit:'h',reason:''};
+const dv={botN:'5',boost:'10',amt:'500',qty:'1',cos:'party',v:'',banAmt:'1',banUnit:'h',reason:''};
 function vDev(){
   if(!isDev)return '<p class="empty">Developer only.</p>';
   const list=Object.values(P).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
@@ -638,6 +639,7 @@ function vDev(){
   <div class="acts"><button class="btn" data-dboost="bonusSubs" data-dsign="1">Add subs</button><button class="ghost" data-dboost="bonusSubs" data-dsign="-1">Remove subs</button></div>
   <div class="acts"><button class="btn" data-dboost="bonusKudos" data-dsign="1">Add kudos</button><button class="ghost" data-dboost="bonusKudos" data-dsign="-1">Remove kudos</button></div>
   <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Remove only takes away subs and kudos you added, never ones from real players.</p></div>`})()}
+  ${botCard()}
   <div class="card devbox"><h3>Badges</h3><div class="tgl">${BADGES.map(x=>`<button data-dbadge="${x.k}" class="${b[x.k]?'on':''}"><span class="bdg" style="margin:0"><i class="${x.c}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i></span> ${x.full}: ${b[x.k]?'on':'off'}</button>`).join('')}</div>${(SOLD[devTo]|0)>=SELL_GOAL?`<p style="margin:8px 0 0;font-size:13px;color:var(--mute)">${esc(t?.name||'')} earned SELLER by selling ${SOLD[devTo]} cosmetics, so they keep it even if you switch it off.</p>`:''}</div>
   ${modCards()}
   </section>`;
@@ -743,6 +745,10 @@ view.addEventListener('click',e=>{
   if(b.id==='devGive'){const q=Math.max(1,Math.min(50,parseInt($('devQty').value,10)||1));return devItems(Array(q).fill({cid:$('devCos').value,v:$('devV').value}))}
   if(b.id==='devAll')return devItems(COS.map(c=>({cid:c.id})));
   if(d.dbadge)return devBadge(d.dbadge);
+  if(b.id==='botMake'){const n=Math.max(1,Math.min(100,parseInt(($('botN')||{}).value,10)||0));return createBots(n)}
+  if(b.id==='botToggle'){botsOn=!botsOn;try{localStorage.setItem('mr_bots_on',botsOn?'1':'0')}catch(e){}toast(botsOn?'Bots are active':'Bots are paused');return render()}
+  if(b.id==='botDelOne'){if(isBot(devTo))return deleteBots([devTo]);return}
+  if(b.id==='botDelAll'){if(!botDelArm){botDelArm=true;render();setTimeout(()=>{botDelArm=false;render()},5000);return}botDelArm=false;return deleteBots(Object.values(P).filter(p=>p.bot===true).map(p=>p.uid))}
   if(d.bq){dv.boost=d.bq;const i=$('boostAmt');if(i)i.value=d.bq;return}
   if(d.dboost){const n=parseInt(($('boostAmt')||{}).value,10);if(!(n>0))return toast('Type an amount');return devBoost(d.dboost,n*Number(d.dsign))}
   if(b.id==='devBan')return devBan();
@@ -755,7 +761,7 @@ view.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='devSel'){devTo=v;render()}
   if(id==='devCos')dv.cos=v;if(id==='devV')dv.v=v;if(id==='banUnit')dv.banUnit=v;});
 view.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;
-  if(id==='devAmt')dv.amt=v;if(id==='boostAmt')dv.boost=v;if(id==='devQty')dv.qty=v;if(id==='banAmt')dv.banAmt=v;if(id==='banWhy')dv.reason=v;if(id==='wAmt')wheel.amt=v;if(id==='shopQ'){shopQ=v;render()}});
+  if(id==='devAmt')dv.amt=v;if(id==='boostAmt')dv.boost=v;if(id==='botN')dv.botN=v;if(id==='devQty')dv.qty=v;if(id==='banAmt')dv.banAmt=v;if(id==='banWhy')dv.reason=v;if(id==='wAmt')wheel.amt=v;if(id==='shopQ'){shopQ=v;render()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;scrollTo(0,0);render()}});
 $('hAv').onclick=()=>{if(!myP())return;tab='locker';scrollTo(0,0);render()};
 $('hDev').onclick=()=>{tab=isDev?'dev':'mod';scrollTo(0,0);render()};
@@ -807,6 +813,83 @@ async function claimGrants(){
     try{await db.doc('grants/'+id).update({claimed:true});const p=myP();await db.doc('players/'+me).update({rox:(p.rox|0)+Math.floor(g.amount)});toast('+'+Math.floor(g.amount)+' shiny rox from '+(P[g.from]?.name||'a developer')+'!')}catch(e){claimed.delete(id)}
   }
 }
+
+/* ================= bots ================= */
+const isBot=uid=>P[uid]?.bot===true;
+let botsOn=true,botDelArm=false,botBusy=false,lastBotChat=0;try{botsOn=localStorage.getItem('mr_bots_on')!=='0'}catch(e){}
+const botHang=new Set(),botPres={},botJoin={};
+const BOT_A=['Banana','Swift','Lava','Jungle','Rocky','Zippy','Coco','Mango','Turbo','Fuzzy','Sunny','Leafy','Sneaky','Bouncy','Shiny','Mossy','Speedy','Lucky'];
+const BOT_B=['Monke','Climber','Swinger','Tagger','Runner','Chimp','Rox','Ape','Kong','Vine','Hopper','Grabber'];
+const GREET=['hi everyone!','hey monkes','yo whats up','hello!!','im back','sup'];
+const CHAT=['anyone wanna trade?','lava run is so hard lol','who has the most rox?','gg','tree climb is my fav','i need more rox','whats the best cosmetic?','limited drops look so good today','anyone playing monke flap?','i almost beat my best score','this hangout is chill','how do u get prismatic stuff','brb playing rox grab','who is it?','nice hat'];
+const REPLY=['hey {n}!','lol {n}','yeah!','true','haha','i agree {n}','gg {n}','what?','ok!','sounds fun'];
+const pickA=a=>a[Math.floor(Math.random()*a.length)];
+function botCard(){
+  const bots=Object.values(P).filter(p=>p.bot===true),hang=bots.filter(b=>botHang.has(b.uid)).length;
+  return `<div class="card devbox"><h3>Bots (${bots.length})</h3>
+  <p style="margin:0 0 8px;font-size:14px;color:var(--mute)">Bots play minigames, buy cosmetics and chat in the Hangout. Their rox reset to 0 every hour. They only act while the game is open on this phone.</p>
+  <button class="${botsOn?'btn':'ghost'}" id="botToggle" style="width:100%">${botsOn?'Bots are active: tap to pause':'Bots are paused: tap to start'}</button>
+  ${bots.length?`<p style="margin:8px 0 0;font-size:13px;color:var(--mute)">${hang} in the Hangout right now.</p>`:''}
+  <label class="lb" for="botN">Create bots (1 to 100 at a time)</label><div class="row nw"><input type="text" inputmode="numeric" id="botN" value="${esc(dv.botN)}" style="max-width:110px"><button class="btn" id="botMake" style="flex:1" ${botBusy?'disabled':''}>${botBusy?'Working…':'Create bots'}</button></div>
+  ${isBot(devTo)?`<button class="ghost" id="botDelOne" style="width:100%;margin-top:10px" ${botBusy?'disabled':''}>Delete bot ${esc(P[devTo].name)}</button>`:''}
+  ${bots.length?`<button class="ghost" id="botDelAll" style="width:100%;margin-top:10px;${botDelArm?'background:#d3202a;color:#fff':''}" ${botBusy?'disabled':''}>${botDelArm?'Tap again to delete all '+bots.length+' bots':'Delete all bots'}</button>`:''}
+  <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Pick a bot as the player above to give it badges, rox or cosmetics like anyone else.</p></div>`;
+}
+function botName(used){for(let t=0;t<60;t++){const n=pickA(BOT_A)+pickA(BOT_B)+(Math.random()<.5?'':String(Math.floor(Math.random()*99)+1));if(n.length<=16&&!used.has(n.toLowerCase())&&!nameErr(n,'_'))return n}return 'MonkeBot'+Math.floor(Math.random()*99999)}
+async function createBots(n){
+  if(!isDev||botBusy)return;botBusy=true;render();const used=new Set(Object.values(P).map(p=>String(p.name).toLowerCase()));let made=0;const hr=Math.floor(Date.now()/36e5);
+  try{for(let i=0;i<n;i++){const id='bot_'+rid(),name=botName(used);used.add(name.toLowerCase());
+    await db.doc('players/'+id).set({uid:id,name,color:pickA(COLORS),rox:0,equipped:{hat:null,face:null,neck:null},best:{},joined:Date.now(),bot:true,resetHour:hr});
+    await db.doc('badges/'+id).set({bot:true});made++}
+    toast('Created '+made+' bot'+(made===1?'':'s'))}
+  catch(e){toast(made?'Created '+made+' bots, then hit an error. Did you publish the new rules?':'Could not create bots. Publish the new Firebase rules first.')}
+  botBusy=false;render();
+}
+async function deleteBots(ids){
+  if(!isDev||botBusy||!ids.length)return;botBusy=true;render();let done=0;
+  try{for(const id of ids){if(!isBot(id))continue;botHang.delete(id);
+    for(const it of owned(id))await db.doc('items/'+it.id).delete();
+    await db.doc('presence/'+id).delete().catch(()=>{});await db.doc('badges/'+id).delete();await db.doc('players/'+id).delete();done++}
+    toast('Deleted '+done+' bot'+(done===1?'':'s'))}
+  catch(e){toast('Stopped after deleting '+done+' bots.')}
+  if(!P[devTo]||ids.includes(devTo))devTo=me;botBusy=false;render();
+}
+function botPresence(id,hang){botPres[id]=Date.now();db.doc('presence/'+id).set({uid:id,name:P[id]?.name||'',hang,talk:false,at:Date.now()}).catch(()=>{})}
+function botSay(id,text){if(!P[id])return;lastBotChat=Date.now();if(!botHang.has(id)){botHang.add(id);botJoin[id]=Date.now();botPresence(id,true)}db.doc('chat/'+rid()).set({uid:id,text:String(text).slice(0,200),at:Date.now()}).catch(()=>{})}
+function botHear(m){
+  if(!isDev||!botsOn||!m||typeof m.text!=='string'||isBot(m.uid)||!P[m.uid]||Date.now()-Number(m.at||0)>15000)return;
+  const t=m.text.toLowerCase();let who=[...botHang].find(id=>P[id]&&t.includes(String(P[id].name).toLowerCase()));
+  if(!who&&/\bbots?\b/.test(t)&&botHang.size&&Math.random()<.5)who=pickA([...botHang]);
+  if(who)setTimeout(()=>botSay(who,pickA(REPLY).replace('{n}',P[m.uid]?.name||'')),2000+Math.random()*2500);
+}
+async function botAct(b){
+  const p={...b};
+  if(Math.random()<.6||!COS.some(c=>c.p<=(p.rox|0))){
+    const g=pickA(GAMES),earn=Math.max(5,Math.floor((.25+Math.random()*.75)*g.cap));
+    await db.doc('players/'+p.uid).update({rox:(p.rox|0)+earn});P[p.uid]={...P[p.uid],rox:(p.rox|0)+earn};
+    if(botHang.has(p.uid)&&Math.random()<.15)botSay(p.uid,'just got '+earn+' rox in '+g.n+'!');
+  }else{
+    const can=COS.filter(c=>c.p<=(p.rox|0)).sort((a,c)=>a.p-c.p);const c=can[Math.floor(Math.pow(Math.random(),1.6)*can.length)],iid=rid();
+    await db.doc('items/'+iid).set({owner:p.uid,cid:c.id,at:Date.now()});
+    const up={rox:(p.rox|0)-c.p};if(Math.random()<.6)up.equipped={...(p.equipped||{}),[c.s]:iid};
+    await db.doc('players/'+p.uid).update(up);P[p.uid]={...P[p.uid],...up};
+    if(botHang.has(p.uid)&&Math.random()<.35)botSay(p.uid,'just bought '+c.n+'!');
+  }
+}
+async function botTick(){
+  if(!isDev||!db||!myP()||!botsOn||botBusy||document.hidden)return;
+  const bots=Object.values(P).filter(p=>p.bot===true&&!banOf(p.uid));if(!bots.length)return;
+  const hr=Math.floor(Date.now()/36e5);let n=0;
+  for(const b of bots)if(b.resetHour!==hr&&n<25){n++;P[b.uid]={...b,rox:0,resetHour:hr};db.doc('players/'+b.uid).update({rox:0,resetHour:hr}).catch(()=>{})}
+  try{for(let k=0;k<Math.min(2,bots.length);k++)await botAct(P[pickA(bots).uid])}catch(e){}
+  const humans=hangers().filter(h=>!isBot(h.uid)).length;
+  for(const id of [...botHang])if(!P[id]||kickOf(id)||banOf(id)){botHang.delete(id);if(P[id])botPresence(id,false)}
+  if(humans&&botHang.size<Math.min(4,bots.length)&&Math.random()<.35){const b=pickA(bots);if(!botHang.has(b.uid)&&!kickOf(b.uid))botSay(b.uid,pickA(GREET))}
+  if(botHang.size&&Math.random()<(humans?.06:.5)){const id=pickA([...botHang]);if(Date.now()-(botJoin[id]||0)>60000){botHang.delete(id);botPresence(id,false)}}
+  for(const id of botHang)if(Date.now()-(botPres[id]||0)>45000)botPresence(id,true);
+  if(humans&&botHang.size&&Date.now()-lastBotChat>40000&&Math.random()<.5)botSay(pickA([...botHang]),pickA(CHAT));
+}
+setInterval(()=>{botTick().catch(()=>{})},15000);
 
 /* ================= minigames ================= */
 const GM=$('game'),cv=$('cv'),cx=cv.getContext('2d');
@@ -1201,7 +1284,7 @@ FB.onAuthStateChanged(FB.auth,async u=>{
   room.onPeers(ps=>{peers=(Array.isArray(ps)?ps:[]).map(p=>{const st=p?.presence??p;return st&&typeof st.uid==='string'?{uid:st.uid,hang:st.hang===true,talk:st.talk===true}:null}).filter(Boolean);
     if(me&&myP()&&!peers.some(p=>p.uid===me))peers.push({uid:me,hang:inHang,talk:talking});
     if(tab==='hang'||tab==='monkes'||tab==='dev'||tab==='mod'||(tab==='play'&&wheel.mode==='hang'))render();else{renderHeader();renderTabs()}});
-  room.on('say',onSay);pushPresence();
+  room.on('say',m=>{try{botHear(m)}catch(e){}onSay(m)});pushPresence();
   $('hOut').style.display='none';
   render();
 });
