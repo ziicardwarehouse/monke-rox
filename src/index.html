@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob: 'unsafe-inline'; connect-src 'self' https: wss:; img-src 'self' data: blob: https:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Monke Rox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, loud, VR-lobby energy
+   IDEA: the wooden treehouse lobby board of a monke game
+   PICTURE: your own dressed monke, big, on a mossy stump
+   COLOUR+TYPE: deep forest green, plank brown, lava orange accent, shiny rox cyan; Lilita One + Nunito
+   LAYOUT: phone app shell, header with rox, content, bottom tab bar */
+:root{color-scheme:dark;--bg:#0f2a1c;--bg2:#163a27;--wood:#7a4b28;--wood2:#5a3519;--ink:#f3f7ee;--mute:#a9c2ae;--lava:#ff6a1f;--rox:#5ff0ff;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#1f4a31 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.3px;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--rox);outline-offset:2px}
+.btn{background:var(--lava);color:#2a0e00;font-weight:900;padding:0 18px;box-shadow:0 4px 0 #b13f05}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b13f05}
+.btn[disabled],.ghost[disabled]{opacity:.45;pointer-events:none}
+.ghost{background:rgba(255,255,255,.08);padding:0 14px;font-weight:800}
+.rx{display:inline-flex;align-items:center;gap:4px;font-weight:900;white-space:nowrap}.rx svg{width:18px;height:18px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="fx-gold"><feColorMatrix type="matrix" values=".33 .62 .12 0 .22  .26 .49 .09 0 .12  .06 .12 .02 0 0  0 0 0 1 0"/></filter>
+<filter id="fx-platinum"><feColorMatrix type="matrix" values=".26 .5 .09 0 .3  .27 .52 .1 0 .32  .29 .56 .11 0 .38  0 0 0 1 0"/></filter>
+<filter id="fx-diamond"><feColorMatrix type="matrix" values=".1 .2 .04 0 .15  .27 .53 .1 0 .38  .3 .59 .11 0 .5  0 0 0 1 0"/></filter>
+<filter id="fx-prismatic"><feColorMatrix type="matrix" values=".3 .5 .1 0 .45  .1 .2 .05 0 .05  .2 .4 .08 0 .35  0 0 0 1 0"/><feColorMatrix type="hueRotate" values="0"><animate attributeName="values" from="0" to="360" dur="3s" repeatCount="indefinite"/></feColorMatrix></filter>
+</defs></svg>
+<style>
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(var(--wood),var(--wood2));border-bottom:3px solid #3d220e;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+header.top .av{width:46px;height:46px;border-radius:12px;background:#244d34;flex:none;padding:0;min-height:0}
+header.top .av svg{width:100%;height:100%}
+header.top .who{flex:1;line-height:1.1}
+header.top .who b{display:block;font-family:"Lilita One";font-weight:400;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header.top .who small{color:#f0d9bf;font-size:13px}
+.bal{background:#0c2232;border:2px solid #1aa9c9;border-radius:999px;padding:4px 10px;font-size:17px}
+.bal svg{width:20px;height:20px}
+.wr{width:44px;padding:0;background:#ff6a1f;color:#2a0e00;display:none;place-items:center}
+.wr svg{width:22px;height:22px}
+.fan{font-size:12px;color:var(--mute);text-align:center;padding:10px 16px 0}
+</style>
+<div class="app">
+<header class="top">
+  <button class="av" id="hAv" aria-label="Open your locker"></button>
+  <div class="who"><b id="hName">Monke Rox</b><small id="hSub">Loading the treehouse…</small></div>
+  <span class="bal rx" id="hBal"></span>
+  <button class="wr" id="hDev" aria-label="Developer menu"><svg viewBox="0 0 20 20"><path d="M14 3a4 4 0 0 0-5 5L3 14l3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z" fill="currentColor"/></svg></button>
+  <button class="wr" id="hOut" aria-label="Log out" style="display:none"></button>
+</header>
+<main id="view"></main>
+<p class="fan">Unofficial fan-made game. Not affiliated with Gorilla Tag or Another Axiom.</p>
+</div>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:#0b1f14;border-top:2px solid #2b5a3c;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:560px}
+nav.tabs button{background:none;border-radius:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:800;color:var(--mute);position:relative}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--rox)}
+nav.tabs .dot{position:absolute;top:8px;right:calc(50% - 22px);background:var(--lava);color:#000;border-radius:9px;font-size:11px;min-width:18px;height:18px;padding:0 4px;line-height:18px}
+</style>
+<nav class="tabs"><div class="in" id="tabs"></div></nav>
+
+<style>
+.sec{padding:16px 14px}
+.sec h2{font-size:28px;margin-bottom:4px}
+.sec .lede{color:var(--mute);margin:0 0 14px}
+.hero{position:relative;display:grid;place-items:center;padding:18px 0 6px}
+.hero svg{width:min(44vw,170px);height:auto;filter:drop-shadow(0 10px 0 rgba(0,0,0,.25))}
+.stump{width:min(64vw,240px);height:26px;margin:-22px auto 0;border-radius:50%;background:radial-gradient(#9b6a3f,#5a3519 70%);box-shadow:0 8px 0 #3d220e}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.game{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--bg2);border:2px solid var(--line);border-radius:18px;padding:10px;text-align:center;min-height:0}
+.game .ic{width:72px;height:72px;border-radius:16px;display:grid;place-items:center;flex:none}
+.game .ic svg{width:58px;height:58px}
+.game h3{font-size:18px}
+.game .gt{display:flex;flex-direction:column;align-items:center;gap:4px}
+.game .meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:12px;color:#d6e8da}
+.card{background:var(--bg2);border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.card h3{font-size:22px;margin-bottom:8px}
+.note{background:#3a1d0b;border:2px solid var(--lava);border-radius:14px;padding:12px 14px;margin:14px;color:#ffd9c2}
+.sub{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.sub button{flex:none;background:rgba(255,255,255,.08);padding:0 16px;font-weight:800}
+.sub button.on{background:var(--rox);color:#04262c}
+</style>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.grid.sm{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+.item{background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;position:relative;color:inherit;min-height:0}
+.item svg.pv{width:92px;height:92px}
+.grid.sm .item svg.pv{width:70px;height:70px}
+.item b{font-size:15px;line-height:1.15}
+.grid.sm .item b{font-size:13px}
+.item .own{position:absolute;top:6px;right:8px;font-size:12px;color:var(--rox);font-weight:900}
+.item>button{width:100%;margin-top:4px}
+.item.sel{border-color:var(--rox);background:#123a44}
+.item.eq{border-color:var(--lava)}
+.item.lk{opacity:.55}
+.t{font-size:12px;font-weight:900;border-radius:8px;padding:1px 8px;white-space:nowrap}
+.t-bronze{background:#5a3417;color:#f1b27a}.t-silver{background:#44505c;color:#e6edf3}.t-gold{background:#6b4a08;color:#ffe08a}
+.t-platinum{background:#5d6b78;color:#fff}.t-diamond{background:#0d5566;color:#bffaff}
+.t-prismatic{background:linear-gradient(90deg,#ff5fa2,#ffc531,#5ff0a0,#5fb0ff,#b07cff,#ff5fa2);background-size:300% 100%;color:#1a0a2a;animation:pr 3s linear infinite}
+@keyframes pr{to{background-position:300% 0}}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:44px;height:44px;border-radius:50%;border:3px solid transparent}
+.swatches button.on{border-color:#fff}
+input[type=text],input[type=email],input[type=password],select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0c2016;border:2px solid #2b5a3c;border-radius:12px;padding:10px 12px;min-height:46px}
+label.lb{display:block;font-weight:800;margin:14px 0 6px}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border-radius:10px;padding:2px 8px 2px 2px;font-size:13px}
+.chip svg{width:30px;height:30px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.nw{flex-wrap:nowrap}
+.side{font-size:13px;color:var(--mute);margin:8px 0 4px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1}
+.bad{color:#ff9b7a;font-size:13px;font-weight:800}
+.empty{color:var(--mute);text-align:center;padding:18px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#102a1b;font-weight:900;padding:10px 18px;border-radius:14px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:90vw;text-align:center;transition:opacity .25s}
+.bdg{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.bdg i{font-style:normal;font-family:Nunito;font-size:11px;font-weight:900;border-radius:6px;padding:0 5px;line-height:17px;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.bdg i svg{width:11px;height:11px}
+.b-dev{background:#ff6a1f;color:#2a0e00}.b-og{background:#ffc531;color:#3a2600}.b-ver{background:#2f8fd8;color:#fff}
+.tgl{display:flex;gap:8px;flex-wrap:wrap}
+.tgl button{padding:0 14px;font-weight:900;background:rgba(255,255,255,.08);border:2px solid transparent}
+.tgl button.on{border-color:#fff}
+.devbox{border-color:var(--lava)}
+</style>
+
+<style>
+.pl{display:grid;grid-template-columns:30px 52px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border-radius:16px;background:var(--bg2);border:2px solid var(--line);margin-bottom:8px}
+.pl.me{border-color:var(--rox)}
+.pl .n{font-family:"Lilita One";font-size:20px;color:var(--mute);text-align:center}
+.pl>svg{width:52px;height:52px}
+.pl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl small{color:var(--mute);font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+.pl .pb{grid-column:2/-1;display:flex;gap:8px}
+.pl .pb button{flex:1;min-height:40px;font-size:14px}
+.kd{background:#4b2a74;color:#f1e3ff;font-weight:900}
+.kd:active{transform:scale(.96)}
+.subd{background:var(--rox);color:#04262c;font-weight:900}
+.on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5fe07a;margin-right:4px}
+.au{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}
+.au svg.pv{width:84px;height:84px}
+.au .tl{font-weight:900;color:#ffd9c2;white-space:nowrap}
+.sign{position:fixed;inset:0;z-index:25;overflow:auto;background:radial-gradient(120% 60% at 50% 0%,#2a6a45,#0f2a1c 70%);padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.sign .wrap{max-width:440px;margin:0 auto}
+.sign h1{font-size:clamp(36px,10vw,48px);text-align:center;text-shadow:0 4px 0 #3d220e}
+.sign .tag{text-align:center;color:var(--mute);margin:6px 0 0}
+.msg{font-size:14px;font-weight:800;min-height:20px;margin-top:6px}
+.msg.ok{color:#8ff0a4}.msg.no{color:#ff9b7a}
+.ban{position:fixed;inset:0;z-index:55;background:#1a0a05;display:grid;place-items:center;padding:20px;text-align:center}
+.ban .box{max-width:380px}
+.ban h1{font-size:40px;color:var(--lava)}
+</style>
+
+<style>
+.hang{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:12px}
+.hm{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg2);border:2px solid var(--line);border-radius:16px;padding:6px;font-size:13px;font-weight:800;text-align:center;position:relative}
+.hm svg{width:58px;height:58px}
+.hm.talk{border-color:#5fe07a;box-shadow:0 0 0 3px rgba(95,224,122,.35)}
+.hm span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm .k{position:absolute;top:2px;right:2px;min-height:28px;height:28px;font-size:11px;padding:0 6px;border-radius:8px;background:var(--lava);color:#000;font-weight:900}
+.log{background:#0b1f14;border:2px solid #2b5a3c;border-radius:16px;padding:10px;height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.log p{margin:0;font-size:15px}
+.log p b{color:var(--rox)}
+.log p.sys{color:var(--mute);font-size:13px;font-style:italic}
+.mic{width:64px;height:64px;border-radius:50%;background:#3fae5a;color:#04220f;flex:none;display:grid;place-items:center;padding:0}
+.mic svg{width:28px;height:28px}
+.mic.live{background:#ff3b3b;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,59,59,.25)}}
+.wheel{position:relative;width:min(80vw,300px);margin:6px auto 10px}
+.wheel svg{width:100%;height:auto;display:block}
+#wheelG{transform-origin:0 0}
+</style>
+
+<style>
+#game{position:fixed;inset:0;z-index:40;background:#0a1a10;display:none;touch-action:none}
+#game.on{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#ghud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;font-family:"Lilita One";font-size:22px;text-shadow:0 2px 0 #000}
+#ghud button{pointer-events:auto;font-family:Nunito;font-size:15px}
+#gR{display:flex;align-items:center;gap:4px}#gR svg{width:24px;height:24px}
+#gend{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+#gend.on{display:grid}
+#gend .box{background:linear-gradient(#1d4630,#123222);border:3px solid #3d7a54;border-radius:22px;padding:22px;text-align:center;width:min(360px,100%)}
+#gend .big{font-family:"Lilita One";font-size:52px;color:var(--rox);display:flex;align-items:center;justify-content:center;gap:6px}
+#gend .big svg{width:44px;height:44px}
+#gstart{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#gstart div{font-family:"Lilita One";font-size:30px;text-align:center;background:rgba(0,0,0,.55);padding:14px 20px;border-radius:18px;max-width:86vw}
+#gstart small{display:block;font-family:Nunito;font-size:15px;margin-top:6px;color:#d6e8da}
+</style>
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="ghud"><span id="gL"></span><span id="gR"></span><button class="ghost" id="gQuit">Quit</button></div>
+  <div id="gstart"></div>
+  <div id="gend"><div class="box">
+    <h2 id="geT">Nice run!</h2>
+    <p id="geS" style="color:var(--mute)"></p>
+    <div class="big" id="geR"></div>
+    <p id="geN" style="font-size:14px;color:var(--mute)"></p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn" id="geC">Collect rox</button>
+      <button class="ghost" id="geA">Play again</button>
+    </div>
+  </div></div>
+</div>
+<div id="modalHost"></div>
+<div id="banHost"></div>
+
+<div id="authHost"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

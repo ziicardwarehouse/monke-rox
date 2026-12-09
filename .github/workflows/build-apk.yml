@@ -1,0 +1,54 @@
+name: Build Monke Rox APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install and bundle the game
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build the APK
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../MonkeRox.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MonkeRox-apk
+          path: MonkeRox.apk
+
+      - name: Publish as a download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Monke Rox 1.0.${{ github.run_number }}
+          body: Download MonkeRox.apk below and open it on your Android phone to install or update.
+          files: MonkeRox.apk
+          make_latest: true

@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/config/admins)
+        && uid() in get(/databases/$(database)/documents/config/admins).data.uids;
+    }
+    function hasDevBadge() {
+      return signedIn() && exists(/databases/$(database)/documents/badges/$(uid()))
+        && get(/databases/$(database)/documents/badges/$(uid())).data.get('dev', false) == true;
+    }
+    function banned() {
+      return signedIn() && exists(/databases/$(database)/documents/bans/$(uid()))
+        && (get(/databases/$(database)/documents/bans/$(uid())).data.until == -1
+            || get(/databases/$(database)/documents/bans/$(uid())).data.until > request.time.toMillis());
+    }
+
+    // Who the developer is. The first account to claim it wins; after that only the developer can change it.
+    match /config/admins {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uids == [uid()];
+      allow update, delete: if isAdmin();
+    }
+
+    match /players/{p} {
+      allow read: if signedIn();
+      allow create: if signedIn() && uid() == p;
+      allow update: if isAdmin() || (uid() == p && !banned());
+      allow delete: if isAdmin();
+    }
+
+    match /items/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn() && !banned() && request.resource.data.owner == uid());
+      allow update: if signedIn() && !banned();
+      allow delete: if isAdmin();
+    }
+
+    match /trades/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !banned() && request.resource.data.from == uid();
+      allow update: if signedIn() && (resource.data.from == uid() || resource.data.to == uid());
+    }
+
+    match /auctions/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !banned() && request.resource.data.seller == uid();
+      allow update: if signedIn() && !banned();
+    }
+
+    match /badges/{p} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /bans/{p}   { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /kicks/{p}  { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    match /subs/{p}  { allow read: if signedIn(); allow write: if uid() == p; }
+    match /kudos/{p} { allow read: if signedIn(); allow write: if uid() == p; }
+    match /presence/{p} { allow read: if signedIn(); allow write: if uid() == p; }
+
+    // Prize wheel: only DEV badge holders can spin and hand out prizes; winners mark them collected.
+    match /spins/{id} {
+      allow read: if signedIn();
+      allow create: if hasDevBadge() && request.resource.data.by == uid();
+    }
+    match /grants/{id} {
+      allow read: if signedIn();
+      allow create: if hasDevBadge() && request.resource.data.from == uid();
+      allow update: if signedIn() && resource.data.to == uid();
+    }
+
+    match /chat/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && !banned() && request.resource.data.uid == uid()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 200;
+      allow delete: if isAdmin();
+    }
+  }
+}

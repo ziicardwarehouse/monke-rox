@@ -1,0 +1,6 @@
+{
+  "appId": "com.monkemayhem.monkerox",
+  "appName": "Monke Rox",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
