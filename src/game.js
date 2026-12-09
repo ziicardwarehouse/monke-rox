@@ -747,6 +747,7 @@ view.addEventListener('click',e=>{
   if(d.dbadge)return devBadge(d.dbadge);
   if(b.id==='botMake'){const n=Math.max(1,Math.min(100,parseInt(($('botN')||{}).value,10)||0));return createBots(n)}
   if(b.id==='botToggle'){botsOn=!botsOn;try{localStorage.setItem('mr_bots_on',botsOn?'1':'0')}catch(e){}toast(botsOn?'Bots are active':'Bots are paused');return render()}
+  if(b.id==='botRename')return renameBot(devTo,($('botNm_'+devTo)||{}).value);
   if(b.id==='botDelOne'){if(isBot(devTo))return deleteBots([devTo]);return}
   if(b.id==='botDelAll'){if(!botDelArm){botDelArm=true;render();setTimeout(()=>{botDelArm=false;render()},5000);return}botDelArm=false;return deleteBots(Object.values(P).filter(p=>p.bot===true).map(p=>p.uid))}
   if(d.bq){dv.boost=d.bq;const i=$('boostAmt');if(i)i.value=d.bq;return}
@@ -831,9 +832,17 @@ function botCard(){
   <button class="${botsOn?'btn':'ghost'}" id="botToggle" style="width:100%">${botsOn?'Bots are active: tap to pause':'Bots are paused: tap to start'}</button>
   ${bots.length?`<p style="margin:8px 0 0;font-size:13px;color:var(--mute)">${hang} in the Hangout right now.</p>`:''}
   <label class="lb" for="botN">Create bots (1 to 100 at a time)</label><div class="row nw"><input type="text" inputmode="numeric" id="botN" value="${esc(dv.botN)}" style="max-width:110px"><button class="btn" id="botMake" style="flex:1" ${botBusy?'disabled':''}>${botBusy?'Working…':'Create bots'}</button></div>
+  ${isBot(devTo)?`<label class="lb" for="botNm_${esc(devTo)}">Rename bot ${esc(P[devTo].name)}</label><div class="row nw"><input type="text" id="botNm_${esc(devTo)}" maxlength="16" value="${esc(P[devTo].name)}"><button class="btn" id="botRename">Save</button></div>`:''}
   ${isBot(devTo)?`<button class="ghost" id="botDelOne" style="width:100%;margin-top:10px" ${botBusy?'disabled':''}>Delete bot ${esc(P[devTo].name)}</button>`:''}
   ${bots.length?`<button class="ghost" id="botDelAll" style="width:100%;margin-top:10px;${botDelArm?'background:#d3202a;color:#fff':''}" ${botBusy?'disabled':''}>${botDelArm?'Tap again to delete all '+bots.length+' bots':'Delete all bots'}</button>`:''}
   <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Pick a bot as the player above to give it badges, rox or cosmetics like anyone else.</p></div>`;
+}
+async function renameBot(id,v){
+  if(!isDev||!isBot(id))return;v=String(v||'').trim();
+  if(v.toLowerCase()===DEV_NAME.toLowerCase())return toast('That name belongs to the developer');
+  const er=nameErr(v,id);if(er)return toast(er);if(v===P[id].name)return toast('That\'s already its name');
+  const old=P[id].name;
+  try{await db.doc('players/'+id).update({name:v});if(botHang.has(id))botPresence(id,true);toast(old+' is now '+v)}catch(e){toast('Could not rename the bot.')}
 }
 function botName(used){for(let t=0;t<60;t++){const n=pickA(BOT_A)+pickA(BOT_B)+(Math.random()<.5?'':String(Math.floor(Math.random()*99)+1));if(n.length<=16&&!used.has(n.toLowerCase())&&!nameErr(n,'_'))return n}return 'MonkeBot'+Math.floor(Math.random()*99999)}
 async function createBots(n){
