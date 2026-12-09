@@ -219,6 +219,7 @@ const one=(it,cls='pv')=>{const s=CM[it?.cid]?.s;return monke(ICON_COL,s==='hat'
 const DEV_NAME='Plain';
 const BADGES=[
  {k:'dev',n:'DEV',c:'b-dev',full:'Developer',ic:'<path d="M14 3a4 4 0 0 0-5 5L3 14l3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z" fill="currentColor"/>'},
+ {k:'staff',n:'STAFF',c:'b-staff',full:'Staff',ic:'<path d="M10 1 L18 4 V10 Q18 16 10 19 Q2 16 2 10 V4Z" fill="currentColor"/>'},
  {k:'og',n:'OG',c:'b-og',full:'OG',ic:'<path d="M3 15h14l-1-9-4 4-2-6-2 6-4-4z" fill="currentColor"/>'},
  {k:'verified',n:'',c:'b-ver',full:'Verified',ic:'<path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>'}];
 let db=null,userNS=null,room=null,dict=null,tts=null,me=null,isDev=false;
@@ -240,7 +241,17 @@ const banOf=uid=>{const b=BN[uid];return b&&(b.until===-1||b.until>Date.now())?b
 const kickOf=uid=>{const k=KI[uid];return k&&k.until>Date.now()?k:null};
 const locked=()=>new Set(Object.values(AU).filter(a=>a.status==='live').map(a=>a.item));
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},2400)}
-function badges(uid){const b=B[uid]||{};const on=BADGES.filter(x=>b[x.k]===true);return on.length?`<span class="bdg">${on.map(x=>`<i class="${x.c}" title="${x.full}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i>`).join('')}</span>`:''}
+const COLL=[10,50,100,250,500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000];
+const COLLT=['bronze','bronze','silver','silver','gold','gold','platinum','platinum','platinum','diamond','diamond','diamond','diamond','prismatic','prismatic'];
+let IC={};
+function collector(uid){const n=IC[uid]|0;let i=-1;for(let j=0;j<COLL.length;j++)if(n>=COLL[j])i=j;return{n,i,label:i<0?'NEW':String(COLL[i]),tier:i<0?null:COLLT[i],next:COLL[i+1]||null}}
+const BOX='<path d="M2 6 L10 2 L18 6 V15 L10 19 L2 15Z M2 6 L10 10 L18 6 M10 10 V19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>';
+function badges(uid){const b=B[uid]||{};const on=BADGES.filter(x=>b[x.k]===true);
+  let h=on.map(x=>`<i class="${x.c}" title="${x.full}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i>`).join('');
+  if(P[uid]){const c=collector(uid);h+=`<i class="${c.tier?'t-'+c.tier:'b-new'}" title="Collector: ${c.n} cosmetics"><svg viewBox="0 0 20 20">${BOX}</svg>${c.label}</i>`}
+  return h?`<span class="bdg">${h}</span>`:''}
+const isStaffMe=()=>!!(me&&B[me]?.staff===true);
+const canMod=()=>isDev||isStaffMe();
 const nm=uid=>esc(P[uid]?.name||'A monke')+badges(uid);
 const fmtLeft=ms=>{if(ms<=0)return 'ended';const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m ${s%60}s`};
 function nameErr(n,uid){
@@ -280,7 +291,7 @@ function renderTabs(){
 }
 function renderHeader(){
   const p=myP();
-  $('hDev').style.display=isDev&&p?'grid':'none';
+  $('hDev').style.display=canMod()&&p?'grid':'none';$('hDev').style.background=isDev?'':'#8e5bd6';$('hDev').setAttribute('aria-label',isDev?'Developer menu':'Staff tools');
   if(p){$('hAv').innerHTML=av(p);$('hName').innerHTML=esc(p.name||'Monke')+badges(me);$('hSub').textContent=peers.filter(x=>P[x.uid]).length+' online · '+Object.keys(P).length+' monkes';$('hBal').innerHTML=ROX+(p.rox|0)}
   else{$('hAv').innerHTML=monke('#6b4a3a');$('hBal').innerHTML=ROX+'0';$('hSub').textContent=offline?'Offline practice mode':'Loading the treehouse…'}
 }
@@ -526,7 +537,7 @@ function vHang(){
    <button class="btn" id="hJoin" style="width:100%" ${kick?'disabled':''}>Join Hangout (${hs.length} inside)</button></section>`;
   return `<section class="sec"><div class="row" style="justify-content:space-between"><h2>Monke Hangout</h2><button class="ghost" id="hLeave">Leave</button></div>
    <p class="lede">${hs.length} monke${hs.length===1?'':'s'} in the room</p>
-   <div class="hang">${hs.map(h=>{const t=h.talk||(saidAt[h.uid]&&Date.now()-saidAt[h.uid]<3500);return `<div class="hm ${t?'talk':''}">${isDev&&h.uid!==me?`<button class="k" data-kick="${esc(h.uid)}">Kick</button>`:''}${av(P[h.uid])}<span>${esc(P[h.uid].name)}${h.uid===me?' (you)':''}</span></div>`}).join('')}</div>
+   <div class="hang">${hs.map(h=>{const t=h.talk||(saidAt[h.uid]&&Date.now()-saidAt[h.uid]<3500);return `<div class="hm ${t?'talk':''}">${canMod()&&h.uid!==me&&!adminUids.includes(h.uid)?`<button class="k" data-kick="${esc(h.uid)}">Kick</button>`:''}${av(P[h.uid])}<span>${esc(P[h.uid].name)}${h.uid===me?' (you)':''}</span></div>`}).join('')}</div>
    <div class="log" id="hLog">${msgs.length?msgs.map(m=>m.sys?`<p class="sys">${esc(m.text)}</p>`:`<p><b>${esc(P[m.uid]?.name||'Monke')}</b>${badges(m.uid)}: ${esc(m.text)}</p>`).join(''):'<p class="sys">Say hi! Be nice: the developer can kick and ban.</p>'}</div>
    <div class="row nw" style="margin-top:10px">${dict?`<button class="mic ${talking?'live':''}" id="hMic" aria-label="${talking?'Stop talking':'Talk'}"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>`:''}
    <input type="text" id="hIn" maxlength="200" placeholder="${talking?'Listening…':'Type a message'}"><button class="btn" id="hSend">Send</button></div>
@@ -568,14 +579,14 @@ function vMonkes(){
   const {fol,kud}=stats(),on=onlineSet(),subs=mySubs();
   let list=Object.values(P).filter(p=>!banOf(p.uid)||isDev);
   if(mk==='following')list=list.filter(p=>subs.includes(p.uid));
-  const key={rox:p=>p.rox|0,kudos:p=>kud[p.uid]|0,subs:p=>fol[p.uid]|0}[mkSort];
+  const key={rox:p=>p.rox|0,kudos:p=>kud[p.uid]|0,subs:p=>fol[p.uid]|0,items:p=>IC[p.uid]|0}[mkSort]||(p=>p.rox|0);
   list.sort((a,b)=>key(b)-key(a));
   return `<section class="sec"><h2>Monkes</h2><p class="lede">Subscribe to your favourite players and give them kudos. You can give each player up to 1,000 kudos.</p>
   <div class="sub"><button data-mk="all" class="${mk==='all'?'on':''}">Everyone</button><button data-mk="following" class="${mk==='following'?'on':''}">Subscribed (${subs.length})</button></div>
-  <div class="sub">${[['rox','Most rox'],['kudos','Most kudos'],['subs','Most subscribers']].map(([k,l])=>`<button data-ms="${k}" class="${mkSort===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="sub">${[['rox','Most rox'],['items','Most cosmetics'],['kudos','Most kudos'],['subs','Most subscribers']].map(([k,l])=>`<button data-ms="${k}" class="${mkSort===k?'on':''}">${l}</button>`).join('')}</div>
   ${list.length?list.map((p,i)=>{const isMe=p.uid===me,sub=subs.includes(p.uid),g=kGiven(p.uid)+(kPend[p.uid]|0);
    return `<div class="pl ${isMe?'me':''}"><span class="n">${i+1}</span>${av(p)}<span><b>${on.has(p.uid)?'<span class="on-dot" title="Online"></span>':''}${esc(p.name)}${badges(p.uid)}${banOf(p.uid)?' <span class="t" style="background:#5a1010;color:#fff">banned</span>':''}</b>
-   <small><span>${rx(p.rox)}</span><span>${fol[p.uid]|0} subs</span><span id="kd_${esc(p.uid)}">${kud[p.uid]|0} kudos</span></small></span>
+   <small><span>${rx(p.rox)}</span><span>${IC[p.uid]|0} cosmetics</span><span>${fol[p.uid]|0} subs</span><span id="kd_${esc(p.uid)}">${kud[p.uid]|0} kudos</span></small></span>
    ${isMe?'':`<div class="pb"><button class="${sub?'ghost':'subd'}" data-sub="${esc(p.uid)}">${sub?'Subscribed':'Subscribe'}</button><button class="kd" data-kudo="${esc(p.uid)}" ${g>=1000?'disabled':''}>Kudos <span id="kg_${esc(p.uid)}">${g}</span>/1000</button></div>`}</div>`}).join(''):`<p class="empty">${mk==='following'?'You haven\'t subscribed to anyone yet.':'Nobody here yet.'}</p>`}
   </section>`;
 }
@@ -623,15 +634,32 @@ function vDev(){
   <div class="acts"><button class="btn" data-dboost="bonusKudos" data-dsign="1">Add kudos</button><button class="ghost" data-dboost="bonusKudos" data-dsign="-1">Remove kudos</button></div>
   <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Remove only takes away subs and kudos you added, never ones from real players.</p></div>`})()}
   <div class="card devbox"><h3>Badges</h3><div class="tgl">${BADGES.map(x=>`<button data-dbadge="${x.k}" class="${b[x.k]?'on':''}"><span class="bdg" style="margin:0"><i class="${x.c}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i></span> ${x.full}: ${b[x.k]?'on':'off'}</button>`).join('')}</div></div>
-  <div class="card devbox"><h3>Ban from the game</h3>
+  ${modCards()}
+  </section>`;
+}
+function modCards(){
+  const t=P[devTo],ban=banOf(devTo),hs=hangers(),prot=adminUids.includes(devTo);
+  const bans=Object.keys(BN).filter(u=>banOf(u)&&P[u]);
+  return `  <div class="card devbox"><h3>Ban from the game</h3>
   ${ban?`<p style="margin:0 0 8px">Banned ${ban.until===-1?'forever':'for '+fmtLeft(ban.until-Date.now())+' more'}${ban.reason?'. Reason: '+esc(ban.reason):''}</p><button class="btn" id="devUnban" style="width:100%">Unban ${esc(t?.name)}</button>`:
-  devTo===me?'<p style="color:var(--mute);margin:0">You can\'t ban yourself.</p>':`<label class="lb" for="banAmt" style="margin-top:0">How long</label><div class="row nw"><input type="text" inputmode="numeric" id="banAmt" value="${esc(dv.banAmt)}" style="max-width:100px"><select id="banUnit">${[['m','minutes'],['h','hours'],['d','days'],['f','forever']].map(([k,l])=>`<option value="${k}" ${dv.banUnit===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  devTo===me?'<p style="color:var(--mute);margin:0">You can\'t ban yourself.</p>':prot?'<p style="color:var(--mute);margin:0">The developer can\'t be banned.</p>':`<label class="lb" for="banAmt" style="margin-top:0">How long</label><div class="row nw"><input type="text" inputmode="numeric" id="banAmt" value="${esc(dv.banAmt)}" style="max-width:100px"><select id="banUnit">${[['m','minutes'],['h','hours'],['d','days'],['f','forever']].map(([k,l])=>`<option value="${k}" ${dv.banUnit===k?'selected':''}>${l}</option>`).join('')}</select></div>
   <label class="lb" for="banWhy">Reason</label><input type="text" id="banWhy" maxlength="120" value="${esc(dv.reason)}" placeholder="e.g. Scamming in trades">
   <button class="btn" id="devBan" style="width:100%;margin-top:12px;background:#d3202a;color:#fff;box-shadow:0 4px 0 #7a0f14">Ban ${esc(t?.name)}</button>`}</div>
   <div class="card devbox"><h3>Kick from Hangout (${hs.length} inside)</h3>
   <p style="color:var(--mute);font-size:14px;margin:0 0 8px">Kicked players can't rejoin for 5 minutes. Uses the reason typed above.</p>
-  ${hs.filter(h=>h.uid!==me).length?hs.filter(h=>h.uid!==me).map(h=>`<div class="row nw" style="justify-content:space-between;padding:4px 0"><span>${nm(h.uid)}</span><button class="ghost" data-kick="${esc(h.uid)}">Kick</button></div>`).join(''):'<p class="empty" style="padding:4px">Nobody else is in the Hangout.</p>'}</div>
+  ${hs.filter(h=>h.uid!==me&&!adminUids.includes(h.uid)).length?hs.filter(h=>h.uid!==me&&!adminUids.includes(h.uid)).map(h=>`<div class="row nw" style="justify-content:space-between;padding:4px 0"><span>${nm(h.uid)}</span><button class="ghost" data-kick="${esc(h.uid)}">Kick</button></div>`).join(''):'<p class="empty" style="padding:4px">Nobody else is in the Hangout.</p>'}</div>
   ${bans.length?`<div class="card devbox"><h3>Active bans</h3>${bans.map(u=>`<div class="row nw" style="justify-content:space-between;padding:4px 0"><span>${nm(u)} <small style="color:var(--mute)">${BN[u].until===-1?'forever':fmtLeft(BN[u].until-Date.now())}</small></span><button class="ghost" data-unban="${esc(u)}">Unban</button></div>`).join('')}</div>`:''}
+`;
+}
+function vMod(){
+  if(!canMod())return '<p class="empty">Staff only.</p>';
+  const list=Object.values(P).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  if(!devTo||!P[devTo])devTo=me;const t=P[devTo];
+  return `<section class="sec"><h2>Staff tools</h2><p class="lede">You have the STAFF badge, so you can ban players and kick them from the Hangout. Please use it fairly.</p>
+  <div class="card devbox"><label class="lb" for="devSel" style="margin-top:0">Player</label>
+  <select id="devSel">${list.map(p=>`<option value="${esc(p.uid)}" ${p.uid===devTo?'selected':''}>${esc(p.name)}${p.uid===me?' (you)':''}</option>`).join('')}</select>
+  ${t?`<div class="pl" style="margin:10px 0 0"><span></span>${av(t)}<span><b>${esc(t.name)}${badges(devTo)}</b><small>${banOf(devTo)?'<span style="color:#ff9b7a">Banned</span>':'<span>Not banned</span>'}</small></span></div>`:''}</div>
+  ${modCards()}
   </section>`;
 }
 async function devRox(n){const t=P[devTo];if(!t||!n)return;try{await db.doc('players/'+devTo).update({rox:Math.max(0,(t.rox|0)+n)});toast((n>0?'Gave ':'Took ')+Math.abs(n)+' rox '+(n>0?'to ':'from ')+t.name)}catch(e){toast('Could not change rox.')}}
@@ -639,13 +667,13 @@ async function devItems(list){if(!P[devTo]||busy)return;busy=true;try{for(const 
 async function devBoost(field,n){if(!P[devTo]||!n)return;const cur={...(B[devTo]||{})};const before=Math.max(0,Number(cur[field])||0);cur[field]=Math.max(0,before+n);if(cur[field]===before)return toast('Nothing to remove');try{await db.doc('badges/'+devTo).set(cur);toast((n>0?'Added ':'Removed ')+Math.abs(cur[field]-before)+(field==='bonusSubs'?' subs':' kudos')+(n>0?' to ':' from ')+P[devTo].name)}catch(e){toast('Could not save that.')}}
 async function devBadge(k){const cur={...(B[devTo]||{})};cur[k]=!cur[k];try{await db.doc('badges/'+devTo).set(cur)}catch(e){toast('Could not change badges.')}}
 async function devBan(){
-  if(devTo===me)return;const amt=parseFloat($('banAmt').value),u=$('banUnit').value,why=$('banWhy').value.trim().slice(0,120);
+  if(devTo===me||!canMod())return;if(adminUids.includes(devTo))return toast('The developer can\'t be banned.');const amt=parseFloat($('banAmt').value),u=$('banUnit').value,why=$('banWhy').value.trim().slice(0,120);
   if(u!=='f'&&!(amt>0))return toast('Type how long');
   const until=u==='f'?-1:Date.now()+amt*{m:6e4,h:36e5,d:864e5}[u];
   try{await db.doc('bans/'+devTo).set({until,reason:why,at:Date.now()});toast(P[devTo].name+' was banned');dv.reason=''}catch(e){toast('Could not ban.')}
 }
 async function devUnban(uid){try{await db.doc('bans/'+uid).set({until:0,reason:'',at:Date.now()});toast((P[uid]?.name||'Player')+' was unbanned')}catch(e){toast('Could not unban.')}}
-async function devKick(uid){const why=(($('banWhy')||{}).value||dv.reason||'').trim().slice(0,120);try{await db.doc('kicks/'+uid).set({until:Date.now()+3e5,reason:why,at:Date.now()});toast((P[uid]?.name||'Player')+' was kicked from the Hangout')}catch(e){toast('Could not kick.')}}
+async function devKick(uid){if(!canMod()||adminUids.includes(uid))return;const why=(($('banWhy')||{}).value||dv.reason||'').trim().slice(0,120);try{await db.doc('kicks/'+uid).set({until:Date.now()+3e5,reason:why,at:Date.now()});toast((P[uid]?.name||'Player')+' was kicked from the Hangout')}catch(e){toast('Could not kick.')}}
 
 /* ================= render ================= */
 function needJoin(){return offline?`<div class="note">Can't reach the game server. Check your internet connection. Minigames still work for practice.</div>`:`<p class="empty">Loading…</p>`}
@@ -660,7 +688,7 @@ function renderNow(){
   const act=document.activeElement&&view.contains(document.activeElement)?document.activeElement.id:null;
   const log=$('hLog'),logTop=log?log.scrollTop:null;
   const y=scrollY;
-  const pages={play:vPlay,shop:vShop,locker:vLocker,market:vMarket,hang:vHang,monkes:vMonkes,dev:vDev};
+  const pages={play:vPlay,shop:vShop,locker:vLocker,market:vMarket,hang:vHang,monkes:vMonkes,dev:vDev,mod:vMod};
   view.innerHTML=(offline&&tab!=='play'?needJoin():'')+(offline&&tab!=='play'?'':(pages[tab]||vPlay)());
   if(offline&&tab==='play')view.insertAdjacentHTML('afterbegin',needJoin());
   for(const [id,v] of Object.entries(keep)){const e=$(id);if(e&&!e.dataset.fresh)e.value=v}
@@ -725,7 +753,7 @@ view.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;
   if(id==='devAmt')dv.amt=v;if(id==='boostAmt')dv.boost=v;if(id==='devQty')dv.qty=v;if(id==='banAmt')dv.banAmt=v;if(id==='banWhy')dv.reason=v;if(id==='wAmt')wheel.amt=v;if(id==='shopQ'){shopQ=v;render()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;scrollTo(0,0);render()}});
 $('hAv').onclick=()=>{if(!myP())return;tab='locker';scrollTo(0,0);render()};
-$('hDev').onclick=()=>{tab='dev';scrollTo(0,0);render()};
+$('hDev').onclick=()=>{tab=isDev?'dev':'mod';scrollTo(0,0);render()};
 
 /* ================= account creation ================= */
 let joinShown=false;
@@ -1106,7 +1134,7 @@ function loop(now){
 }
 
 /* ================= auth + boot ================= */
-let devOpen=false,booted=false;
+let devOpen=false,booted=false,adminUids=[];
 const BAD=/\b(f+u+c+k+\w*|s+h+i+t+\w*|b+i+t+c+h+\w*|a+s+s+h+o+l+e+\w*|d+i+c+k+\w*|p+u+s+s+y+|c+u+n+t+\w*|w+h+o+r+e+\w*|s+l+u+t+\w*|n+i+g+g+\w*|f+a+g+\w*|r+e+t+a+r+d+\w*|b+a+s+t+a+r+d+\w*)\b/gi;
 const clean=t=>String(t).replace(BAD,w=>w[0]+'*'.repeat(Math.max(2,w.length-1)));
 function showAuth(){
@@ -1134,7 +1162,7 @@ function showAuth(){
     if(b.id==='aForgot'){const E=em();if(!E)return draw('Type your email first, then tap Forgot password.');
       try{await FB.sendPasswordResetEmail(FB.auth,E);draw('Password reset email sent. Check your inbox.',true)}catch(err){draw(errMsg(err))}$('aEm').value=E}};
 }
-async function claimDev(){if(isDev||!devOpen)return;try{await db.doc('config/admins').set({uids:[me]});isDev=true;devOpen=false}catch(e){devOpen=false}}
+async function claimDev(){if(isDev||!devOpen)return;try{await db.doc('config/admins').set({uids:[me]});isDev=true;devOpen=false;adminUids=[me]}catch(e){devOpen=false}}
 renderNow();
 let failT=0;
 const coll=(name,fn)=>db.collection(name).onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]=d.data();fn(n,s)},()=>{});
@@ -1144,13 +1172,13 @@ FB.onAuthStateChanged(FB.auth,async u=>{
   $('authHost').innerHTML='';$('authHost').style.display='none';
   me=u.uid;db=FB.fdb;myEmail=u.email||'';
   failT=setTimeout(()=>{if(!loaded.p){offline=true;render()}},12000);
-  try{const a=await db.doc('config/admins').get();if(a.exists)isDev=(a.data().uids||[]).includes(me);else devOpen=true}catch(e){}
+  try{const a=await db.doc('config/admins').get();if(a.exists){adminUids=a.data().uids||[];isDev=adminUids.includes(me)}else devOpen=true}catch(e){}
   db.collection('players').onSnapshot(s=>{
     clearTimeout(failT);offline=false;const n={};
     for(const d of s.docs){const v=d.data();n[d.id]={...v,uid:d.id}}
     P=n;loaded.p=true;checkJoin(s.metadata?.fromCache);ensureDevBadge();pushPresence();claimGrants();settleAuctions();render();
   },()=>{clearTimeout(failT);offline=true;render()});
-  coll('items',n=>{I=n;loaded.i=true;render()});
+  coll('items',n=>{I=n;const c={};for(const v of Object.values(n))if(v&&v.owner)c[v.owner]=(c[v.owner]|0)+1;IC=c;loaded.i=true;render()});
   coll('trades',n=>{T=Object.entries(n).map(([id,v])=>({id,...v}));loaded.t=true;render()});
   coll('badges',n=>{B=n;loaded.b=true;ensureDevBadge();claimGrants();render()});
   coll('subs',n=>{S=n;render()});
@@ -1167,7 +1195,7 @@ FB.onAuthStateChanged(FB.auth,async u=>{
   room=FB.makeRoom(()=>me);dict=null;tts=null;
   room.onPeers(ps=>{peers=(Array.isArray(ps)?ps:[]).map(p=>{const st=p?.presence??p;return st&&typeof st.uid==='string'?{uid:st.uid,hang:st.hang===true,talk:st.talk===true}:null}).filter(Boolean);
     if(me&&myP()&&!peers.some(p=>p.uid===me))peers.push({uid:me,hang:inHang,talk:talking});
-    if(tab==='hang'||tab==='monkes'||tab==='dev'||(tab==='play'&&wheel.mode==='hang'))render();else{renderHeader();renderTabs()}});
+    if(tab==='hang'||tab==='monkes'||tab==='dev'||tab==='mod'||(tab==='play'&&wheel.mode==='hang'))render();else{renderHeader();renderTabs()}});
   room.on('say',onSay);pushPresence();
   $('hOut').style.display='none';
   render();

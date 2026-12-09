@@ -11,6 +11,14 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/badges/$(uid()))
         && get(/databases/$(database)/documents/badges/$(uid())).data.get('dev', false) == true;
     }
+    function isStaff() {
+      return signedIn() && exists(/databases/$(database)/documents/badges/$(uid()))
+        && get(/databases/$(database)/documents/badges/$(uid())).data.get('staff', false) == true;
+    }
+    function protectedPlayer(p) {
+      return exists(/databases/$(database)/documents/config/admins)
+        && p in get(/databases/$(database)/documents/config/admins).data.uids;
+    }
     function banned() {
       return signedIn() && exists(/databases/$(database)/documents/bans/$(uid()))
         && (get(/databases/$(database)/documents/bans/$(uid())).data.until == -1
@@ -51,8 +59,9 @@ service cloud.firestore {
     }
 
     match /badges/{p} { allow read: if signedIn(); allow write: if isAdmin(); }
-    match /bans/{p}   { allow read: if signedIn(); allow write: if isAdmin(); }
-    match /kicks/{p}  { allow read: if signedIn(); allow write: if isAdmin(); }
+    // Developer, or players with the STAFF badge (only the developer can give badges). Nobody can ban or kick the developer.
+    match /bans/{p}   { allow read: if signedIn(); allow write: if isAdmin() || (isStaff() && !protectedPlayer(p)); }
+    match /kicks/{p}  { allow read: if signedIn(); allow write: if isAdmin() || (isStaff() && !protectedPlayer(p)); }
 
     match /subs/{p}  { allow read: if signedIn(); allow write: if uid() == p; }
     match /kudos/{p} { allow read: if signedIn(); allow write: if uid() == p; }
