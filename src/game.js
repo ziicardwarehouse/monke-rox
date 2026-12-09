@@ -220,6 +220,7 @@ const DEV_NAME='Plain';
 const BADGES=[
  {k:'dev',n:'DEV',c:'b-dev',full:'Developer',ic:'<path d="M14 3a4 4 0 0 0-5 5L3 14l3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z" fill="currentColor"/>'},
  {k:'staff',n:'STAFF',c:'b-staff',full:'Staff',ic:'<path d="M10 1 L18 4 V10 Q18 16 10 19 Q2 16 2 10 V4Z" fill="currentColor"/>'},
+ {k:'seller',n:'SELLER',c:'b-sell',full:'Seller',ic:'<path d="M2 9 L9 2 H17 V10 L10 17Z" fill="currentColor"/><circle cx="13.5" cy="5.5" r="1.6" fill="#3fae5a"/>'},
  {k:'og',n:'OG',c:'b-og',full:'OG',ic:'<path d="M3 15h14l-1-9-4 4-2-6-2 6-4-4z" fill="currentColor"/>'},
  {k:'verified',n:'',c:'b-ver',full:'Verified',ic:'<path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>'}];
 let db=null,userNS=null,room=null,dict=null,tts=null,me=null,isDev=false;
@@ -247,9 +248,9 @@ let IC={},SOLD={};const SELL_GOAL=15;
 const TAG='<path d="M2 9 L9 2 H17 V10 L10 17Z" fill="currentColor"/><circle cx="13.5" cy="5.5" r="1.6" fill="#3fae5a"/>';
 function collector(uid){const n=IC[uid]|0;let i=-1;for(let j=0;j<COLL.length;j++)if(n>=COLL[j])i=j;return{n,i,label:i<0?'NEW':String(COLL[i]),tier:i<0?null:COLLT[i],next:COLL[i+1]||null}}
 const BOX='<path d="M2 6 L10 2 L18 6 V15 L10 19 L2 15Z M2 6 L10 10 L18 6 M10 10 V19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>';
-function badges(uid){const b=B[uid]||{};const on=BADGES.filter(x=>b[x.k]===true);
+function badges(uid){const b=B[uid]||{};const on=BADGES.filter(x=>x.k!=='seller'&&b[x.k]===true);
   let h=on.map(x=>`<i class="${x.c}" title="${x.full}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i>`).join('');
-  if((SOLD[uid]|0)>=SELL_GOAL)h+=`<i class="b-sell" title="Seller: sold ${SOLD[uid]} cosmetics"><svg viewBox="0 0 20 20">${TAG}</svg>SELLER</i>`;
+  if((SOLD[uid]|0)>=SELL_GOAL||b.seller===true)h+=`<i class="b-sell" title="Seller: sold ${SOLD[uid]|0} cosmetics"><svg viewBox="0 0 20 20">${TAG}</svg>SELLER</i>`;
   if(P[uid]){const c=collector(uid);h+=`<i class="${c.tier?'t-'+c.tier:'b-new'}" title="Collector: ${c.n} cosmetics"><svg viewBox="0 0 20 20">${BOX}</svg>${c.label}</i>`}
   return h?`<span class="bdg">${h}</span>`:''}
 const isStaffMe=()=>!!(me&&B[me]?.staff===true);
@@ -430,7 +431,7 @@ function vAuctions(){
   const tier=selIt?itTier(selIt):null;
   const mySold=SOLD[me]|0;
   return `<div class="card"><h3>Sell a cosmetic</h3>
-   <p style="margin:0 0 10px;font-size:14px;color:${mySold>=SELL_GOAL?'#8ff0a4':'var(--mute)'}">${mySold>=SELL_GOAL?'You have the SELLER badge! '+mySold+' cosmetics sold.':'Sell '+SELL_GOAL+' cosmetics to earn the SELLER badge: '+mySold+' / '+SELL_GOAL+' sold.'}</p>
+   <p style="margin:0 0 10px;font-size:14px;color:${mySold>=SELL_GOAL?'#8ff0a4':'var(--mute)'}">${mySold>=SELL_GOAL||B[me]?.seller===true?'You have the SELLER badge! '+mySold+' cosmetics sold.':'Sell '+SELL_GOAL+' cosmetics to earn the SELLER badge: '+mySold+' / '+SELL_GOAL+' sold.'}</p>
    ${free.length?`<p style="color:var(--mute);font-size:14px;margin:0 0 8px">Pick an item. The lowest starting price depends on its rarity.</p><div class="grid sm">${free.map(i=>`<button class="item ${au.item===i.id?'sel':''}" data-aui="${i.id}">${one(i)}<b>${esc(itName(i))}</b>${tchip(itTier(i))}</button>`).join('')}</div>
    ${selIt?`<div class="row" style="margin-top:12px;gap:6px">${TIERS.map(t=>`<span class="t t-${t.k}" style="${t.k===tier?'outline:2px solid #fff':''}">${t.n} ${t.min}+</span>`).join('')}</div>
    <label class="lb" for="auStart">Starting price (at least ${TI[tier].min})</label><input type="text" inputmode="numeric" id="auStart" value="${TI[tier].min}">
@@ -637,7 +638,7 @@ function vDev(){
   <div class="acts"><button class="btn" data-dboost="bonusSubs" data-dsign="1">Add subs</button><button class="ghost" data-dboost="bonusSubs" data-dsign="-1">Remove subs</button></div>
   <div class="acts"><button class="btn" data-dboost="bonusKudos" data-dsign="1">Add kudos</button><button class="ghost" data-dboost="bonusKudos" data-dsign="-1">Remove kudos</button></div>
   <p style="margin:8px 0 0;font-size:13px;color:var(--mute)">Remove only takes away subs and kudos you added, never ones from real players.</p></div>`})()}
-  <div class="card devbox"><h3>Badges</h3><div class="tgl">${BADGES.map(x=>`<button data-dbadge="${x.k}" class="${b[x.k]?'on':''}"><span class="bdg" style="margin:0"><i class="${x.c}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i></span> ${x.full}: ${b[x.k]?'on':'off'}</button>`).join('')}</div></div>
+  <div class="card devbox"><h3>Badges</h3><div class="tgl">${BADGES.map(x=>`<button data-dbadge="${x.k}" class="${b[x.k]?'on':''}"><span class="bdg" style="margin:0"><i class="${x.c}"><svg viewBox="0 0 20 20">${x.ic}</svg>${x.n}</i></span> ${x.full}: ${b[x.k]?'on':'off'}</button>`).join('')}</div>${(SOLD[devTo]|0)>=SELL_GOAL?`<p style="margin:8px 0 0;font-size:13px;color:var(--mute)">${esc(t?.name||'')} earned SELLER by selling ${SOLD[devTo]} cosmetics, so they keep it even if you switch it off.</p>`:''}</div>
   ${modCards()}
   </section>`;
 }
